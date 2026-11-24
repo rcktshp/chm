@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KartLap — Go Kart Lap Times Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,600;1,900&family=Roboto+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Auth Screen -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-container">
+      <div class="auth-logo">
+        <svg class="auth-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 6v6l4 2"/>
+        </svg>
+        <span class="auth-logo-text">KartLap</span>
+      </div>
+      <div class="racing-stripe"></div>
+
+      <!-- Sign In Form -->
+      <div class="auth-card" id="auth-signin">
+        <h2 class="auth-title">Sign In</h2>
+        <p class="auth-subtitle">Welcome back, racer</p>
+        <form id="signin-form">
+          <div class="auth-field">
+            <label for="signin-username">Username</label>
+            <input type="text" id="signin-username" placeholder="Enter username" required autocomplete="username" />
+          </div>
+          <div class="auth-field">
+            <label for="signin-password">Password</label>
+            <input type="password" id="signin-password" placeholder="Enter password" required autocomplete="current-password" />
+          </div>
+          <div class="auth-error hidden" id="signin-error"></div>
+          <button type="submit" class="btn btn-primary btn-lg auth-submit">Sign In</button>
+        </form>
+        <p class="auth-switch">Don't have an account? <a href="#" id="goto-signup">Sign Up</a></p>
+      </div>
+
+      <!-- Sign Up Form -->
+      <div class="auth-card hidden" id="auth-signup">
+        <h2 class="auth-title">Create Account</h2>
+        <p class="auth-subtitle">Join the grid</p>
+        <form id="signup-form">
+          <div class="auth-field">
+            <label for="signup-username">Username</label>
+            <input type="text" id="signup-username" placeholder="Choose a username" required minlength="3" maxlength="20" autocomplete="username" />
+          </div>
+          <div class="auth-field">
+            <label for="signup-display">Display Name</label>
+            <input type="text" id="signup-display" placeholder="Your name (optional)" autocomplete="name" />
+          </div>
+          <div class="auth-field">
+            <label for="signup-password">Password</label>
+            <input type="password" id="signup-password" placeholder="Create a password" required minlength="4" autocomplete="new-password" />
+          </div>
+          <div class="auth-field">
+            <label for="signup-confirm">Confirm Password</label>
+            <input type="password" id="signup-confirm" placeholder="Confirm password" required autocomplete="new-password" />
+          </div>
+          <div class="auth-error hidden" id="signup-error"></div>
+          <button type="submit" class="btn btn-primary btn-lg auth-submit">Create Account</button>
+        </form>
+        <p class="auth-switch">Already have an account? <a href="#" id="goto-signin">Sign In</a></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 6v6l4 2"/>
+          </svg>
+          <span class="logo-text">KartLap</span>
+        </div>
+        <button class="sidebar-close" id="sidebar-close" aria-label="Close menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <ul class="nav-links">
+        <li><a href="#" class="nav-link active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </a></li>
+        <li><a href="#" class="nav-link" data-view="new-session">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+          New Session
+        </a></li>
+        <li><a href="#" class="nav-link" data-view="scan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+          Scan Photo
+        </a></li>
+        <li><a href="#" class="nav-link" data-view="sessions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Sessions
+        </a></li>
+        <li><a href="#" class="nav-link" data-view="stats">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Statistics
+        </a></li>
+        <li><a href="#" class="nav-link" data-view="tracks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Tracks
+        </a></li>
+        <li><a href="#" class="nav-link" data-view="shop">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+          Shop
+        </a></li>
+        <li><a href="#" class="nav-link" data-view="profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profile
+        </a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <div class="sidebar-user" id="sidebar-user">
+          <div class="user-avatar" id="user-avatar">?</div>
+          <div class="user-info">
+            <span class="user-name" id="user-display-name">Guest</span>
+            <span class="user-tag" id="user-tag">@guest</span>
+          </div>
+          <div class="coin-badge" id="coin-badge" title="Your coins">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><circle cx="12" cy="12" r="10"/><text x="12" y="16" text-anchor="middle" font-size="12" font-weight="bold" fill="#0c0f19">$</text></svg>
+            <span id="coin-count">0</span>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-sm" id="export-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export
+        </button>
+        <button class="btn btn-outline btn-sm" id="import-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import
+        </button>
+        <input type="file" id="import-file" accept=".json" hidden />
+        <button class="btn btn-danger-outline btn-sm" id="signout-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign Out
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="top-bar">
+        <button class="hamburger" id="hamburger" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h1 class="page-title" id="page-title">Dashboard</h1>
+      </header>
+
+      <!-- Dashboard View -->
+      <section class="view active" id="view-dashboard">
+        <div class="racing-stripe"></div>
+        <div class="stats-grid">
+          <div class="stat-card accent-red">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="stat-best-lap">--:--.---</span>
+              <span class="stat-label">Best Lap</span>
+            </div>
+          </div>
+          <div class="stat-card accent-white">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="stat-avg-lap">--:--.---</span>
+              <span class="stat-label">Average</span>
+            </div>
+          </div>
+          <div class="stat-card accent-dim">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="stat-total-sessions">0</span>
+              <span class="stat-label">Sessions</span>
+            </div>
+          </div>
+          <div class="stat-card accent-dim">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="stat-total-laps">0</span>
+              <span class="stat-label">Laps</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Recent Sessions</h2>
+              <a href="#" class="link" data-view="sessions">View All</a>
+            </div>
+            <div class="card-body" id="recent-sessions">
+              <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+                <p>No sessions yet. Start your first session!</p>
+                <a href="#" class="btn btn-primary btn-sm" data-view="new-session">New Session</a>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Lap Time Trend</h2>
+            </div>
+            <div class="card-body chart-container">
+              <canvas id="trend-chart"></canvas>
+              <div class="empty-state" id="trend-empty">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <p>Complete more sessions to see trends.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- New Session View -->
+      <section class="view" id="view-new-session">
+        <div class="racing-stripe"></div>
+        <div class="session-setup card" id="session-setup">
+          <div class="card-header"><h2>Session Setup</h2></div>
+          <div class="card-body">
+            <form id="session-form">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="track-name">Track Name</label>
+                  <input type="text" id="track-name" placeholder="e.g. Speedway Indoor Karting" required />
+                </div>
+                <div class="form-group">
+                  <label for="session-date">Date</label>
+                  <input type="date" id="session-date" required />
+                </div>
+                <div class="form-group">
+                  <label for="track-location">Location</label>
+                  <input type="text" id="track-location" placeholder="e.g. Orlando, FL" />
+                </div>
+                <div class="form-group">
+                  <label for="kart-number">Kart Number</label>
+                  <input type="text" id="kart-number" placeholder="e.g. 7" />
+                </div>
+                <div class="form-group">
+                  <label for="session-type">Session Type</label>
+                  <select id="session-type">
+                    <option value="practice">Practice</option>
+                    <option value="qualifying">Qualifying</option>
+                    <option value="race">Race</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>&nbsp;</label>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-gps-location" style="margin-top:auto">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    Use My Location
+                  </button>
+                </div>
+                <div class="form-group full-width">
+                  <label for="session-notes">Notes</label>
+                  <textarea id="session-notes" rows="2" placeholder="Track conditions, weather, tire type..."></textarea>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Start Session</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="session-active card hidden" id="session-active">
+          <div class="card-header">
+            <h2 id="active-session-title">Session</h2>
+            <div class="session-badge" id="active-session-badge">Practice</div>
+          </div>
+          <div class="card-body">
+            <!-- Stopwatch -->
+            <div class="stopwatch-area">
+              <div class="stopwatch-display" id="stopwatch-display">00:00.000</div>
+              <div class="stopwatch-controls">
+                <button class="btn btn-success btn-lg" id="btn-start-stop">
+                  <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  Start
+                </button>
+                <button class="btn btn-primary btn-lg" id="btn-lap" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 106 5.3L3 8"/></svg>
+                  Lap
+                </button>
+                <button class="btn btn-outline btn-lg" id="btn-reset" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <!-- Manual Entry -->
+            <div class="manual-entry">
+              <div class="divider"><span>or add manually</span></div>
+              <div class="manual-input-row">
+                <input type="text" id="manual-minutes" placeholder="MM" maxlength="2" class="time-input" />
+                <span class="time-sep">:</span>
+                <input type="text" id="manual-seconds" placeholder="SS" maxlength="2" class="time-input" />
+                <span class="time-sep">.</span>
+                <input type="text" id="manual-millis" placeholder="000" maxlength="3" class="time-input time-input-wide" />
+                <button class="btn btn-primary" id="btn-add-manual">Add Lap</button>
+              </div>
+            </div>
+
+            <!-- Lap Table -->
+            <div class="lap-table-wrapper">
+              <table class="lap-table" id="lap-table">
+                <thead>
+                  <tr>
+                    <th>Lap</th>
+                    <th>Time</th>
+                    <th>Delta</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="lap-table-body">
+                </tbody>
+              </table>
+              <div class="empty-state" id="laps-empty">
+                <p>No laps recorded yet. Use the stopwatch or enter manually.</p>
+              </div>
+            </div>
+
+            <div class="session-summary hidden" id="session-summary-bar">
+              <div class="summary-item">
+                <span class="summary-label">Best</span>
+                <span class="summary-value best" id="summary-best">--:--.---</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Average</span>
+                <span class="summary-value" id="summary-avg">--:--.---</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Laps</span>
+                <span class="summary-value" id="summary-count">0</span>
+              </div>
+            </div>
+
+            <div class="session-actions">
+              <button class="btn btn-primary" id="btn-save-session" disabled>Save Session</button>
+              <button class="btn btn-danger-outline" id="btn-discard-session">Discard</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scan Photo View -->
+      <section class="view" id="view-scan">
+        <div class="racing-stripe"></div>
+
+        <!-- Camera Viewfinder -->
+        <div class="camera-wrapper" id="camera-wrapper">
+          <div class="camera-viewfinder" id="camera-viewfinder">
+            <video id="camera-video" autoplay playsinline muted></video>
+            <canvas id="camera-canvas" hidden></canvas>
+            <div class="camera-overlay">
+              <div class="camera-corners">
+                <span class="corner tl"></span>
+                <span class="corner tr"></span>
+                <span class="corner bl"></span>
+                <span class="corner br"></span>
+              </div>
+              <p class="camera-hint">Point at your timing screen</p>
+            </div>
+          </div>
+          <div class="camera-controls">
+            <button class="btn btn-outline" id="camera-gallery-btn" title="Choose from library">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            </button>
+            <button class="camera-shutter" id="camera-shutter" title="Take photo">
+              <span class="shutter-inner"></span>
+            </button>
+            <button class="btn btn-outline" id="camera-flip-btn" title="Switch camera">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg>
+            </button>
+          </div>
+          <input type="file" id="scan-file-input" accept="image/*" hidden />
+        </div>
+
+        <!-- After capture -->
+        <div class="scan-captured hidden" id="scan-captured">
+          <div class="card">
+            <div class="card-header">
+              <h2>Captured Photo</h2>
+              <button class="btn btn-outline btn-sm" id="scan-retake">Retake</button>
+            </div>
+            <div class="card-body">
+              <div class="scan-preview" id="scan-preview">
+                <img id="scan-preview-img" alt="Captured photo" />
+              </div>
+
+              <div class="scan-progress" id="scan-progress">
+                <div class="scan-progress-bar">
+                  <div class="scan-progress-fill" id="scan-progress-fill"></div>
+                </div>
+                <span class="scan-progress-text" id="scan-progress-text">Initializing OCR engine...</span>
+              </div>
+
+              <div class="scan-results" id="scan-results">
+                <div class="scan-results-header">
+                  <h4>Detected Times</h4>
+                  <button class="btn btn-primary btn-sm" id="scan-add-all">Add All to Session</button>
+                </div>
+                <div class="scan-times-list" id="scan-times-list"></div>
+              </div>
+
+              <div style="margin-top:20px;">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="scan-track-name">Track Name</label>
+                    <input type="text" id="scan-track-name" placeholder="e.g. K1 Speed" />
+                  </div>
+                  <div class="form-group">
+                    <label for="scan-track-location">Location</label>
+                    <input type="text" id="scan-track-location" placeholder="e.g. Miami, FL" />
+                  </div>
+                  <div class="form-group">
+                    <label for="scan-date">Date</label>
+                    <input type="date" id="scan-date" />
+                  </div>
+                  <div class="form-group">
+                    <label for="scan-session-type">Session Type</label>
+                    <select id="scan-session-type">
+                      <option value="practice">Practice</option>
+                      <option value="qualifying">Qualifying</option>
+                      <option value="race">Race</option>
+                    </select>
+                  </div>
+                </div>
+                <button class="btn btn-primary" id="scan-save-session" disabled>Save as Session</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sessions List View -->
+      <section class="view" id="view-sessions">
+        <div class="racing-stripe"></div>
+        <div class="sessions-toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="search-sessions" placeholder="Search by track or location..." />
+          </div>
+          <select id="filter-type" class="filter-select">
+            <option value="all">All Types</option>
+            <option value="practice">Practice</option>
+            <option value="qualifying">Qualifying</option>
+            <option value="race">Race</option>
+          </select>
+          <select id="sort-sessions" class="filter-select">
+            <option value="date-desc">Newest First</option>
+            <option value="date-asc">Oldest First</option>
+            <option value="best-asc">Best Lap (Fastest)</option>
+            <option value="best-desc">Best Lap (Slowest)</option>
+          </select>
+        </div>
+        <div class="sessions-list" id="sessions-list">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <p>No sessions found.</p>
+            <a href="#" class="btn btn-primary btn-sm" data-view="new-session">Create Your First Session</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Session Detail View -->
+      <section class="view" id="view-session-detail">
+        <button class="btn btn-outline btn-sm back-btn" id="back-to-sessions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          Back
+        </button>
+        <div class="session-detail-header" id="detail-header"></div>
+        <div class="detail-grid">
+          <div class="card">
+            <div class="card-header"><h2>Lap Times</h2></div>
+            <div class="card-body">
+              <table class="lap-table">
+                <thead>
+                  <tr><th>Lap</th><th>Time</th><th>Delta</th></tr>
+                </thead>
+                <tbody id="detail-laps-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2>Session Chart</h2></div>
+            <div class="card-body chart-container">
+              <canvas id="session-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Statistics View -->
+      <section class="view" id="view-stats">
+        <div class="racing-stripe"></div>
+
+        <div class="stats-highlight-grid" id="stats-highlights">
+        </div>
+
+        <div class="stats-overview-grid">
+          <div class="card">
+            <div class="card-header"><h2>Personal Records</h2></div>
+            <div class="card-body" id="personal-records">
+              <div class="empty-state"><p>Complete sessions to see records.</p></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2>Top 10 Laps</h2></div>
+            <div class="card-body" id="top-laps">
+              <div class="empty-state"><p>Record laps to see your fastest times.</p></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-overview-grid" style="margin-top:20px">
+          <div class="card">
+            <div class="card-header"><h2>Track Breakdown</h2></div>
+            <div class="card-body" id="track-breakdown">
+              <div class="empty-state"><p>Visit different tracks to compare.</p></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2>Lap Time Distribution</h2></div>
+            <div class="card-body" id="lap-distribution">
+              <div class="empty-state"><p>Record more laps to see distribution.</p></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:20px">
+          <div class="card-header"><h2>Progress Over Time</h2></div>
+          <div class="card-body chart-container chart-wide">
+            <canvas id="progress-chart"></canvas>
+            <div class="empty-state" id="progress-empty">
+              <p>Need more sessions to show progress.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tracks View -->
+      <section class="view" id="view-tracks">
+        <div class="racing-stripe"></div>
+        <div class="tracks-header">
+          <h2 class="shop-title">K1 Speed Locations</h2>
+          <div class="search-box" style="max-width:300px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="search-tracks" placeholder="Search locations..." />
+          </div>
+        </div>
+        <div class="tracks-tabs" id="tracks-tabs">
+          <button class="track-tab active" data-region="usa">USA</button>
+          <button class="track-tab" data-region="international">International</button>
+        </div>
+        <div class="tracks-list" id="tracks-list"></div>
+      </section>
+
+      <!-- Shop View -->
+      <section class="view" id="view-shop">
+        <div class="racing-stripe"></div>
+        <div class="shop-header">
+          <h2 class="shop-title">Shop</h2>
+          <div class="coin-display">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><circle cx="12" cy="12" r="10"/><text x="12" y="16" text-anchor="middle" font-size="12" font-weight="bold" fill="#0c0f19">$</text></svg>
+            <span id="shop-coin-count">0</span>
+            <span class="coin-label">coins</span>
+          </div>
+        </div>
+        <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:20px;">Earn coins by completing sessions, setting personal bests, and reaching milestones. Spend them on profile customizations!</p>
+
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-header"><h2>Avatars</h2></div>
+          <div class="card-body">
+            <div class="shop-grid" id="shop-avatars"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-header"><h2>Borders</h2></div>
+          <div class="card-body">
+            <div class="shop-grid" id="shop-borders"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-header"><h2>Titles</h2></div>
+          <div class="card-body">
+            <div class="shop-grid" id="shop-titles"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>How to Earn Coins</h2></div>
+          <div class="card-body">
+            <div class="earn-list" id="earn-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Profile View -->
+      <section class="view" id="view-profile">
+        <div class="racing-stripe"></div>
+        <div class="profile-card">
+          <div class="profile-preview" id="profile-preview"></div>
+          <div class="profile-sections">
+            <div class="card" style="margin-bottom:16px">
+              <div class="card-header"><h2>Equipped Avatar</h2></div>
+              <div class="card-body">
+                <div class="equip-grid" id="equip-avatars"></div>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:16px">
+              <div class="card-header"><h2>Equipped Border</h2></div>
+              <div class="card-body">
+                <div class="equip-grid" id="equip-borders"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h2>Equipped Title</h2></div>
+              <div class="card-body">
+                <div class="equip-grid" id="equip-titles"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal-overlay hidden" id="modal-overlay">
+    <div class="modal">
+      <h3 id="modal-title">Confirm</h3>
+      <p id="modal-message">Are you sure?</p>
+      <div class="modal-actions">
+        <button class="btn btn-outline" id="modal-cancel">Cancel</button>
+        <button class="btn btn-primary" id="modal-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
